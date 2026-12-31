@@ -3,7 +3,7 @@
 Render the profile README's cards as animated SVGs into cards/.
 
 Design matched to AVIVASHISHTA29's "Three Worlds" system (paper, ink, and one
-colour per tile: CODE blue, DATA red, NEXT yellow; Instrument Serif, Geist,
+colour per tile: CODE pastel pink, DATA red, NEXT yellow; Instrument Serif, Geist,
 Geist Mono) -- adapted for Safia Echarif's data and links.
 
 Every card is a standalone SVG shown through <img>, so it can only use what GitHub
@@ -27,7 +27,7 @@ ROOT = os.path.join(HERE, "..")
 DATA = os.path.join(ROOT, "data", "contributions.json")
 OUT = os.path.join(ROOT, "cards")
 FONTS = os.path.join(ROOT, "fonts")
-PORTRAIT = os.path.join(ROOT, "safia-ascii.svg")
+AVATAR = os.path.join(ROOT, "avatar.png")  # the profile picture to show in the hero card
 
 # ---- hand-set numbers (edit as things change) --------------------------------
 REPOS_N = "12"          # public repositories
@@ -40,7 +40,7 @@ INK = "#111111"
 INK_SOFT = "#3a3a3c"
 MUTED = "#6e6e73"
 RULE = "#dcdcd7"
-CODE = "#2f55ff"
+CODE = "#f48fb1"   # pastel pink accent
 DATA_C = "#ef3b2d"
 NEXT = "#ffc81a"
 W = 880  # full card width, GitHub's README column at 100%
@@ -151,18 +151,28 @@ def text_lines(x, y, lines, lh, attrs):
 
 # ---- 1 · hero -----------------------------------------------------------------
 def hero():
+    from ascii_art import prep_square, ramp_rows
+
+    if not os.path.exists(AVATAR):
+        raise SystemExit(f"missing {AVATAR}: drop your profile picture there (avatar.png)")
     h = 420
-    src = open(PORTRAIT).read()
-    rows = re.findall(r'<text xml:space="preserve"[^>]*\by="([\d.]+)"[^>]*>(.*?)</text>', src, re.S)
-    portrait = []
-    for i, (y, txt) in enumerate(rows):
-        # rows "print" top to bottom like a slow terminal
-        portrait.append(
-            f'<text class="f" style="animation-delay:{0.25 + i * 0.018:.3f}s;animation-duration:.35s" '
-            f'xml:space="preserve" x="20" y="{y}" fill="{INK}" font-size="9.5" '
-            f'textLength="800" lengthAdjust="spacing">{txt}</text>'
-        )
-    s = 0.41
+    cols = int(os.environ.get("ASCII_COLS", 150))
+    rows = ramp_rows(prep_square(AVATAR), cols)
+
+    # lay the character grid out at a natural size, then scale it to fit the
+    # right-hand block of the card
+    fs = 12.0
+    lh = fs * 1.15
+    nat_w, nat_h = cols * fs * 0.6, len(rows) * lh
+    ax, ay, aw, ah = 470, 30, 390, 366
+    s = min(aw / nat_w, ah / nat_h)
+    tx, ty = ax + aw - nat_w * s, ay + (ah - nat_h * s) / 2
+    portrait = "".join(
+        f'<text class="f" style="animation-delay:{0.2 + i * 0.018:.2f}s;animation-duration:.3s" '
+        f'xml:space="preserve" x="0" y="{(i + 1) * lh:.1f}" fill="{INK}" font-size="{fs}" '
+        f'textLength="{nat_w:.0f}" lengthAdjust="spacing">{escape(t)}</text>'
+        for i, t in enumerate(rows)
+    )
     body = f"""
 <defs>
   <linearGradient id="shine" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="600" y2="0">
@@ -171,6 +181,12 @@ def hero():
     <stop offset="1" stop-color="{INK}"/>
     <animateTransform attributeName="gradientTransform" type="translate" values="-600 0;600 0;600 0"
       keyTimes="0;.45;1" dur="7s" begin="1.6s" repeatCount="indefinite"/>
+  </linearGradient>
+  <clipPath id="pclip"><rect x="{ax}" y="{ay}" width="{aw}" height="{ah}" rx="12"/></clipPath>
+  <linearGradient id="psheen" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="{CODE}" stop-opacity="0"/>
+    <stop offset=".5" stop-color="{CODE}" stop-opacity=".5"/>
+    <stop offset="1" stop-color="{CODE}" stop-opacity="0"/>
   </linearGradient>
 </defs>
 <rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>
@@ -189,9 +205,16 @@ def hero():
   <text x="48" y="396" font-family="{MONO}" font-size="13" fill="{INK}">echarifs.github.io</text>
   <text class="nu" x="196" y="396" font-family="{MONO}" font-size="13" fill="{CODE}">&#8599;</text>
 </g>
-<g transform="translate(520 46) scale({s}) translate(-20 -37)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
-  {''.join(portrait)}
+<g transform="translate({tx:.2f} {ty:.2f}) scale({s:.4f})" font-family="{MONO}">
+  {portrait}
 </g>
+<!-- pink slide sweeping over the portrait, staggered against the name's shine -->
+<g clip-path="url(#pclip)"><g transform="rotate(12 {ax + aw / 2:g} {ay + ah / 2:g})">
+  <rect class="f" x="{ax}" y="-40" width="190" height="{ah + 120}" fill="url(#psheen)">
+    <animateTransform attributeName="transform" type="translate"
+      values="-280 0;-280 0;560 0;560 0" keyTimes="0;.14;.6;1" dur="7s" begin="2.4s" repeatCount="indefinite"/>
+  </rect>
+</g></g>
 """
     write("hero.svg", svg(W, h, body, ["serif", "serif-i", "sans", "mono"],
                           "Safia Echarif. Data scientist with an M.Sc. from Ensimag, open to a data science job."))
@@ -323,6 +346,18 @@ REPOS = [
 ]
 
 
+def footer_badge(label, chars):
+    """Small pastel-pink pill so a footer link shows pink (GitHub forces its own link colour)."""
+    h, fs, pad = 32, 13, 18
+    w = round(pad * 2 + chars * 7.6 + 12)
+    body = (
+        f'<rect width="{w}" height="{h}" rx="{h / 2}" fill="{CODE}"/>'
+        f'<text x="{pad}" y="21" font-family="{SANS}" font-weight="600" font-size="{fs}" fill="{INK}">{escape(label)}</text>'
+        f'<text x="{w - pad}" y="21" text-anchor="end" font-family="{MONO}" font-size="{fs}" fill="{INK}">&#8599;</text>'
+    )
+    write(f"link-{label}.svg", svg(w, h, body, ["sans-b", "mono"], label, bottom=0))
+
+
 def repo_card(i, name, desc, lang, color):
     delay = 4.6 + i * 0.12
     # mono 12px ≈ 7.2px/char, card inner ≈ 237px ≈ 32 chars
@@ -351,8 +386,8 @@ def section_title(text, italic, theme):
     write(f"title-coding-{theme}.svg", svg(W, 64, body, ["serif", "serif-i"], f"{text} {italic}", bottom=0))
 
 
-# ---- 5 · blue contribution graph -----------------------------------------------
-BLUE = [PAPER_DEEP, "#c8d3ff", "#94a8ff", "#6280ff", CODE, "#1a3be0"]
+# ---- 5 · pastel-pink contribution graph ----------------------------------------
+PINK = [PAPER_DEEP, "#fde7f1", "#fbcfe1", "#f8b2cf", CODE, "#e05e93"]
 
 
 def level_for(c):
@@ -376,7 +411,7 @@ def heatmap(data):
         delay = 1.0 + col * 0.03 + row * 0.02
         cells.append(
             f'<rect class="p" style="animation-delay:{delay:.2f}s" x="{gx + col * step}" y="{gy + row * step}" '
-            f'width="{cell}" height="{cell}" rx="3" fill="{BLUE[level_for(c)]}">'
+            f'width="{cell}" height="{cell}" rx="3" fill="{PINK[level_for(c)]}">'
             f'<title>{day["date"]}: {c} contribution{"s" if c != 1 else ""}</title></rect>'
         )
     ncols = (len(days) + lead + 6) // 7
@@ -385,21 +420,21 @@ def heatmap(data):
         f'<text x="{gx + col * step}" y="{gy + 7 * step + 16}" font-family="{MONO}" font-size="11" fill="{MUTED}">{m}</text>'
         for col, m in months if col < ncols - 12
     )
-    legend_x = right - len(BLUE) * 14
+    legend_x = right - len(PINK) * 14
     legend = "".join(
         f'<rect x="{legend_x + i * 14}" y="{gy + 7 * step + 6}" width="11" height="11" rx="2.5" fill="{c}"/>'
-        for i, c in enumerate(BLUE)
+        for i, c in enumerate(PINK)
     )
     h = gy + 7 * step + 44
     body = f"""
 <rect width="{W}" height="{h}" rx="14" fill="{PAPER}"/>
-<text class="r" {d(0.8)} x="42" y="62" font-family="{SERIF}" font-size="34" fill="{INK}">Every day, <tspan font-style="italic" fill="{CODE}">in blue</tspan></text>
+<text class="r" {d(0.8)} x="42" y="62" font-family="{SERIF}" font-size="34" fill="{INK}">Every day, <tspan font-style="italic" fill="{CODE}">in pink</tspan></text>
 <text class="f" {d(0.8)} x="{right}" y="60" text-anchor="end" font-family="{MONO}" font-size="12" letter-spacing="1" fill="{MUTED}">REFRESHED DAILY</text>
 {''.join(cells)}
 <g class="f" {d(2.4)}>{labels}
 <text x="{legend_x - 8}" y="{gy + 7 * step + 16}" text-anchor="end" font-family="{MONO}" font-size="11" fill="{MUTED}">less</text>
 {legend}
-<text x="{legend_x + len(BLUE) * 14 + 2}" y="{gy + 7 * step + 16}" font-family="{MONO}" font-size="11" fill="{MUTED}">more</text></g>
+<text x="{legend_x + len(PINK) * 14 + 2}" y="{gy + 7 * step + 16}" font-family="{MONO}" font-size="11" fill="{MUTED}">more</text></g>
 """
     write("heatmap.svg", svg(W, h, body, ["serif", "serif-i", "mono"],
                              f'Contribution graph: {data["total_contributions"]:,} contributions in the last year'))
@@ -408,7 +443,9 @@ def heatmap(data):
 if __name__ == "__main__":
     data = json.load(open(DATA))
     hero()
-    tile("code", "CODE", CODE, "#ffffff", REPOS_N, "repositories",
+    footer_badge("portfolio", 9)
+    footer_badge("linkedin", 7)
+    tile("code", "CODE", CODE, INK, REPOS_N, "repositories",
          "From a malloc in C to a Java compiler, public on GitHub.", 3.1, 0)
     tile("data", "DATA", DATA_C, "#ffffff", LANGS_N, "languages",
          "Python, Java, C, HTML and JavaScript across coursework and side projects.", 3.35, 1)

@@ -28,6 +28,9 @@ jobs:
       - name: Fetch contribution data (public endpoint, no token)
         run: python scripts/fetch_contributions.py
 
+      - name: Use avatar.png if present, else fetch your GitHub picture
+        run: test -s avatar.png || curl -fsSL "https://github.com/echarifs.png?size=540" -o avatar.png
+
       - name: Render README cards (hero, tiles, activity, repo cards, heatmap)
         run: python scripts/render_readme_cards.py
 
@@ -35,4 +38,4 @@ jobs:
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "chore: refresh profile cards [skip ci]"
-          file_pattern: "data/contributions.json cards/*.svg"
+          file_pattern: "data/contributions.json cards/*.svg avatar.png"
