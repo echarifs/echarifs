@@ -1,22 +1,22 @@
 {
   "username": "echarifs",
-  "generated_at": "2026-12-30T14:33:31Z",
+  "generated_at": "2026-12-31T14:44:51Z",
   "range": {
     "start": "2025-12-28",
+    "end": "2026-12-31"
+  },
+  "total_contributions": 109,
+  "active_days": 45,
+  "avg_per_active_day": 2.4,
+  "current_streak": {
+    "length": 16,
+    "start": "2026-12-15",
     "end": "2026-12-30"
   },
-  "total_contributions": 108,
-  "active_days": 44,
-  "avg_per_active_day": 2.5,
-  "current_streak": {
-    "length": 15,
-    "start": "2026-12-15",
-    "end": "2026-12-29"
-  },
   "longest_streak": {
-    "length": 15,
+    "length": 16,
     "start": "2026-12-15",
-    "end": "2026-12-29"
+    "end": "2026-12-30"
   },
   "best_day": {
     "date": "2026-10-30",
@@ -73,7 +73,7 @@
     },
     {
       "month": "2026-12",
-      "total": 35
+      "total": 36
     }
   ],
   "days": [
@@ -1914,6 +1914,11 @@
     },
     {
       "date": "2026-12-30",
+      "count": 1,
+      "level": 1
+    },
+    {
+      "date": "2026-12-31",
       "count": 0,
       "level": 0
     }
